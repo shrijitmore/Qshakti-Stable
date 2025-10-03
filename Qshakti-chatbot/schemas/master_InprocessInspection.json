@@ -1,0 +1,120 @@
+[
+  {
+    "id": null,
+    "created_at": null,
+    "updated_at": null,
+    "is_active": null,
+    "actual_readings": [
+      {
+        "accepted": null,
+        "rejected": null
+      }
+    ],
+    "po_no": null,
+    "created_by_id": {
+      "first_name": null,
+      "middle_name": null,
+      "last_name": null,
+      "email": null,
+      "phone_number": null,
+      "plant_id": {
+        "plant_id": null,
+        "plant_name": null,
+        "plant_location_1": null,
+        "plant_location_2": null
+      },
+      "role_id": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "is_active": null,
+        "name": null,
+        "description": null
+      }
+    },
+    "insp_schedule_id_id": {
+      "id": null,
+      "LSL": null,
+      "target_value": null,
+      "USL": null,
+      "sampling_required": null,
+      "sample_size": null,
+      "inspection_frequency": null,
+      "inspection_method": null,
+      "recording_type": null,
+      "likely_defects_classification": null,
+      "remarks": null,
+      "building_id": {
+        "id": null,
+        "is_active": null,
+        "building_id": null,
+        "building_name": null,
+        "sub_section": null,
+        "plant_id": null
+      },
+      "item_code_id": {
+        "id": null,
+        "is_active": null,
+        "item_code": null,
+        "item_description": null,
+        "unit": null,
+        "item_type": null,
+        "end_store": null,
+        "building_id": {
+          "id": null,
+          "is_active": null,
+          "building_id": null,
+          "building_category": null,
+          "building_name": null,
+          "sub_section": null,
+          "plant_id": null
+        }
+      },
+      "production_machine_id_id": null,
+      "qc_machine_id_id": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "is_active": null,
+        "machine_id": null,
+        "machine_name": null,
+        "machine_make": null,
+        "machine_model": null,
+        "is_digital": null,
+        "machine_type": null,
+        "plant_id": {
+          "id": null,
+          "created_at": null,
+          "updated_at": null,
+          "is_active": null,
+          "plant_id": null,
+          "plant_name": null,
+          "plant_location_1": null,
+          "plant_location_2": null
+        }
+      },
+      "operation_id": {
+        "id": null,
+        "is_active": null,
+        "operation_id": null,
+        "operation_name": null,
+        "operation_description": null,
+        "plant_id": {
+          "id": null,
+          "is_active": null,
+          "plant_id": null,
+          "plant_name": null,
+          "plant_location_1": null,
+          "plant_location_2": null
+        }
+      },
+      "inspection_parameter_id": {
+        "id": null,
+        "is_active": null,
+        "inspection_parameter_id": null,
+        "inspection_parameter": null,
+        "parameter_description": null
+      }
+    }
+  }
+]

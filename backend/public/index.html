@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Q-shakti Chatbot | Demo</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #f4f6f8;
+      --card-bg: #fff;
+      --text-color: #222;
+      --muted-color: #6c757d;
+      --border-color: #dee2e6;
+      --primary-color: #4c6ef5;
+      --primary-hover: #4263eb;
+      --secondary-color: #868e96;
+      --secondary-hover: #5c6773;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      background: var(--bg-color);
+      color: var(--text-color);
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h1 { font-size: 22px; font-weight: 700; margin: 0; }
+    .muted { color: var(--muted-color); font-size: 14px; }
+    .card { background: var(--card-bg); border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid var(--border-color); }
+    label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: var(--muted-color); }
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      font-size: 16px;
+      margin-bottom: 12px;
+      background: #fff;
+      color: var(--text-color);
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    button {
+      border: none; border-radius: 8px;
+      cursor: pointer; font-weight: 500; font-size: 16px;
+      padding: 10px 16px; transition: 0.2s;
+    }
+    button.primary { background: var(--primary-color); color: #fff; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.secondary { background: var(--secondary-color); color: #fff; }
+    button.secondary:hover { background: var(--secondary-hover); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
+    .answer { white-space: pre-wrap; line-height: 1.6; background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); min-height: 100px; }
+    img.chart, canvas.chart { max-width: 100%; border-radius: 10px; border: 1px solid var(--border-color); margin-top: 12px; display: block; }
+    .chart-meta { font-size: 14px; color: var(--muted-color); margin-top: 6px; }
+    .loading { font-style: italic; color: var(--muted-color); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Q-shakti Chatbot Demo</h1>
+    <div class="muted">Backend: <code id="base">http://localhost:3001</code></div>
+  </header>
+
+  <!-- Query Input Card -->
+  <section class="card">
+    <div class="row">
+      <div>
+        <label>Namespace</label>
+        <input type="text" id="ns" value="qc_inspections">
+      </div>
+      <div>
+        <label>TopK</label>
+        <input type="text" id="topk" value="5">
+      </div>
+    </div>
+    <label>Prompt</label>
+    <textarea id="prompt">Analyze the defect rates by plant and identify which plants have the highest rejection rates. Show me the top 3 problematic plants.</textarea>
+
+    <div style="display:flex; gap:10px; flex-wrap: wrap; margin-top:8px; align-items:center;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:14px;">Output
+        <select id="chartOutput">
+          <option value="png" selected>PNG</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+      <button id="ask" class="primary">Ask</button>
+      <button id="loadQC" class="secondary">Load QC Data</button>
+      <button id="ingest3" class="secondary">Test Sample</button>
+    </div>
+  </section>
+
+  <!-- Answer Card -->
+  <section class="card">
+    <h3>Answer</h3>
+    <div class="answer" id="answer">–</div>
+  </section>
+
+  <!-- Chart Card -->
+  <section class="card">
+    <h3>Chart</h3>
+    <div id="chart-meta" class="chart-meta">–</div>
+    <img id="chart-img" class="chart" alt="Chart PNG" style="display: none;">
+    <canvas id="chart-canvas" class="chart" style="display: none;"></canvas>
+  </section>
+</div>
+
+<script>
+  const base = document.getElementById('base').textContent.trim();
+  const nsEl = document.getElementById('ns');
+  const topkEl = document.getElementById('topk');
+  const promptEl = document.getElementById('prompt');
+  const chartOutputEl = document.getElementById('chartOutput');
+  const answerEl = document.getElementById('answer');
+  const chartMetaEl = document.getElementById('chart-meta');
+  const chartImg = document.getElementById('chart-img');
+  const chartCanvas = document.getElementById('chart-canvas');
+  let chartInstance = null;
+
+  async function post(path, body) {
+    const res = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  async function handleQuery() {
+    answerEl.textContent = 'Loading...';
+    chartImg.src = '';
+    chartImg.style.display = 'none';
+    if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    const ctx = chartCanvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+    }
+    chartCanvas.style.display = 'none';
+    chartMetaEl.textContent = '–';
+
+    try {
+      const payload = {
+        namespace: nsEl.value.trim() || undefined,
+        prompt: promptEl.value.trim(),
+        topK: Number(topkEl.value) || 5,
+        chart: { output: chartOutputEl.value || 'png', width: 900, height: 500 },
+        chartRequested: /(chart|graph|plot|visuali[sz]|pie|bar|line|doughnut|donut)/i.test(promptEl.value)
+      };
+
+      const data = await post('/query', payload);
+
+      answerEl.textContent = data.answer || '(no answer)';
+      chartMetaEl.textContent = data.chart ? JSON.stringify(data.chart) : '–';
+
+      if (data.imagePngBase64) {
+        chartImg.src = `data:image/png;base64,${data.imagePngBase64}`;
+        chartImg.style.display = 'block';
+      } else if (data.chart?.spec && window.Chart) {
+        try {
+          const ctx = chartCanvas.getContext('2d');
+          if (!ctx) return;
+          chartCanvas.width = data.chart.width || 900;
+          chartCanvas.height = data.chart.height || 500;
+          if (chartInstance) chartInstance.destroy();
+          chartInstance = new Chart(ctx, data.chart.spec);
+          chartCanvas.style.display = 'block';
+        } catch (err) {
+          console.error("Chart render error:", err);
+          chartImg.src = '';
+        }
+      }
+    } catch (err) {
+      console.error("Query handler error:", err);
+      answerEl.textContent = `Error: ${err.message || err}`;
+    }
+  }
+
+  document.getElementById('ask').addEventListener('click', handleQuery);
+
+  document.getElementById('loadQC').addEventListener('click', async () => {
+    try {
+      answerEl.textContent = 'Loading QC data... This may take some time.';
+      const data = await post('/ingest/load-qc', {});
+      answerEl.textContent = `QC Data loaded successfully!\nRecords: ${data.recordsProcessed}\nChunks: ${data.chunksCreated}\nStorage: ${data.storageType}`;
+    } catch (err) {
+      answerEl.textContent = `QC Load Error: ${err.message || err}`;
+    }
+  });
+
+  document.getElementById('ingest3').addEventListener('click', async () => {
+    try {
+      const ns = nsEl.value.trim() || 'inprocess-inspection';
+      const sample = { namespace: ns, documents: [
+        { id:'rec-pl-17', json:{ id:'rec-pl-17', plant_id:'PL-17', plant_name:'Ahmedabad', actual_readings:42.5, accepted:40, rejected:2 }},
+        { id:'rec-pl-22', json:{ id:'rec-pl-22', plant_id:'PL-22', plant_name:'Pune', actual_readings:38, accepted:34, rejected:4 }},
+        { id:'rec-pl-31', json:{ id:'rec-pl-31', plant_id:'PL-31', plant_name:'Bengaluru', actual_readings:50, accepted:45, rejected:5 }}
+      ]};
+      const data = await post('/ingest', sample);
+      alert(`Ingested to "${ns}". Chunks added: ${data.chunksAdded}`);
+    } catch (err) {
+      alert(`Ingest error: ${err.message || err}`);
+    }
+  });
+</script>
+</body>
+</html>
