@@ -65,47 +65,53 @@
     <div class="muted">Backend: <code id="base">http://localhost:3001</code></div>
   </header>
 
-  <!-- Query Input Card -->
-  <section class="card">
-    <div class="row">
-      <div>
-        <label>Namespace</label>
-        <input type="text" id="ns" value="qc_inspections">
+    <!-- Query Input Card -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <label>Namespace</label>
+          <input type="text" id="ns" value="qc_inspections">
+        </div>
+        <div>
+          <label>TopK</label>
+          <input type="text" id="topk" value="5">
+        </div>
       </div>
-      <div>
-        <label>TopK</label>
-        <input type="text" id="topk" value="5">
+      <label>Prompt</label>
+      <textarea id="prompt">Analyze the defect rates by plant and identify which plants have the highest rejection rates. Show me the top 3 problematic plants.</textarea>
+  
+      <div style="display:flex; gap:10px; flex-wrap: wrap; margin-top:8px; align-items:center;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:14px;">Output
+          <select id="chartOutput">
+            <option value="png" selected>PNG</option>
+            <option value="json">JSON</option>
+          </select>
+        </label>
+        <button id="ask" class="primary">Ask</button>
+        <button id="loadQC" class="secondary">Load QC Data</button>
+        <button id="ingest3" class="secondary">Test Sample</button>
       </div>
-    </div>
-    <label>Prompt</label>
-    <textarea id="prompt">Analyze the defect rates by plant and identify which plants have the highest rejection rates. Show me the top 3 problematic plants.</textarea>
+    </section>
 
-    <div style="display:flex; gap:10px; flex-wrap: wrap; margin-top:8px; align-items:center;">
-      <label style="display:flex;align-items:center;gap:6px;font-size:14px;">Output
-        <select id="chartOutput">
-          <option value="png" selected>PNG</option>
-          <option value="json">JSON</option>
-        </select>
-      </label>
-      <button id="ask" class="primary">Ask</button>
-      <button id="loadQC" class="secondary">Load QC Data</button>
-      <button id="ingest3" class="secondary">Test Sample</button>
-    </div>
-  </section>
-
-  <!-- Answer Card -->
-  <section class="card">
-    <h3>Answer</h3>
-    <div class="answer" id="answer">–</div>
-  </section>
-
-  <!-- Chart Card -->
+    <!-- Chart Card -->
   <section class="card">
     <h3>Chart</h3>
     <div id="chart-meta" class="chart-meta">–</div>
     <img id="chart-img" class="chart" alt="Chart PNG" style="display: none;">
     <canvas id="chart-canvas" class="chart" style="display: none;"></canvas>
   </section>
+
+   <!-- Answer Card -->
+   <section class="card">
+    <h3>Answer</h3>
+    <div class="answer" id="answer">–</div>
+  </section>
+
+  
+
+
+
+ 
 </div>
 
 <script>

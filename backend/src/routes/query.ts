@@ -70,6 +70,11 @@ function promptDisablesChart(prompt: string): boolean {
   return patterns.some(re => re.test(prompt.toLowerCase()));
 }
 
+function isQCCapabilityRequest(prompt: string): boolean {
+  const lower = prompt.toLowerCase();
+  return /(cpk|cp)/i.test(lower);
+}
+
 queryRouter.post("/", async (req, res) => {
   try {
     const { namespace, prompt, topK, chart, chartRequested } = QuerySchema.parse(req.body);
@@ -81,8 +86,8 @@ queryRouter.post("/", async (req, res) => {
     const results = await vectorStore.query({ namespace: ns, embedding: qVec, topK: effectiveTopK });
     const context = results.map(r => r.text).join("\n\n");
 
-    // LLM analysis prompt
-    const answerPrompt = `You are an expert data analyst. Analyze the provided JSON data and answer the user's question with key insights.
+    // Original generic LLM analysis prompt
+    const genericPrompt = `You are an expert data analyst. Analyze the provided JSON data and answer the user's question with key insights.
 
 --- DATA CONTEXT (JSON) ---
 ${context}
@@ -98,6 +103,39 @@ ${prompt}
 5. Use foreign key relationships if present. Attempt joins before returning separate queries.
 
 --- YOUR ANALYSIS ---`;
+
+    // Additional QC-specific prompt
+    const qcPrompt = `You have a dataset with these columns:
+- Operation ID
+- QC Machine ID
+- Inspection Parameter ID
+- Measurement Value
+- LSL (Lower Spec Limit)
+- USL (Upper Spec Limit)
+- Timestamp
+- Other IDs (ignore these)
+
+--- DATA CONTEXT (JSON) ---
+${context}
+
+Please do the following:
+
+1. Filter the dataset for a single Inspection Parameter ID (e.g., "FILL_VOLUME").
+2. Group the data by Operation ID and QC Machine ID to define batches.
+3. For each batch:
+   - Compute mean (μ) = average of Measurement Value
+   - Compute standard deviation (σ) = std dev of Measurement Value
+   - Compute Cp = (USL - LSL) / (6 * σ)
+   - Compute Cpk = min((USL - μ)/(3*σ), (μ - LSL)/(3*σ))
+4. Compute overall long-term performance metrics across all measurements for the parameter:
+   - Pp = (USL - LSL) / (6 * σ_overall)
+   - Ppk = min((USL - μ_overall)/(3*σ_overall), (μ_overall - LSL)/(3*σ_overall))
+     where μ_overall and σ_overall are mean and standard deviation of all measurements
+
+--- YOUR ANALYSIS ---`;
+
+    const isQC = isQCCapabilityRequest(prompt);
+    const answerPrompt = isQC ? qcPrompt : genericPrompt;
 
     let answer: string;
     try {
